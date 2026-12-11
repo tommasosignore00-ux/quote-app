@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LogOut, Monitor, Share, SquarePlus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useMobileProfile } from '@/components/m/profile';
+import LegalLinks from '@/components/LegalLinks';
 import { Button, PageTitle } from '@/components/m/ui';
 
 export default function MobileProfile() {
@@ -70,6 +71,7 @@ export default function MobileProfile() {
         <Button variant="danger" className="w-full" onClick={logout}>
           <LogOut className="h-5 w-5" /> Esci
         </Button>
+        <LegalLinks />
       </div>
     </main>
   );

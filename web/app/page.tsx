@@ -49,29 +49,17 @@ import {
   ScreenSlot,
   TickRule,
 } from '@/components/landing/primitives';
+import { companyLine, supportEmail } from '@/lib/company';
 
 /* ================= DA RIEMPIRE PRIMA DI PUBBLICARE =================
  * Empty values are never shown to visitors.
+ * Company data and support email are in lib/company.ts.
  */
-/** [EMAIL ASSISTENZA]: address on the Mastrovoce domain. Until set, the current one is shown. */
-const SUPPORT_EMAIL = '';
-const CURRENT_SUPPORT_EMAIL = 'quote.app.support@gmail.com';
-/** [RAGIONE SOCIALE] and [PARTITA IVA]: the footer line appears only when filled. */
-const COMPANY_LEGAL_NAME = '';
-const COMPANY_VAT_NUMBER = '';
 /** [NOME DEL FONDATORE]: signature of section G and the "Scrivi a …" link. */
 const FOUNDER_NAME = '';
 /** Set to true only if "in Italia" (section G, short version) is confirmed. */
 const MADE_IN_ITALY_CONFIRMED = false;
 /* =================================================================== */
-
-const supportEmail = SUPPORT_EMAIL || CURRENT_SUPPORT_EMAIL;
-const companyLine = [
-  COMPANY_LEGAL_NAME,
-  COMPANY_VAT_NUMBER ? `P.IVA ${COMPANY_VAT_NUMBER}` : '',
-]
-  .filter(Boolean)
-  .join(' · ');
 
 const SESSION_ATTR = 'data-mv-session';
 // Runs before the first paint: if a Supabase session cookie exists, the landing stays
@@ -554,6 +542,10 @@ export default function HomePage() {
         >
           <CtaLink href="/privacy" variant="text">
             Privacy
+          </CtaLink>
+          <span aria-hidden="true">·</span>
+          <CtaLink href="/cookie" variant="text">
+            Cookie
           </CtaLink>
           <span aria-hidden="true">·</span>
           <CtaLink href="/terms" variant="text">

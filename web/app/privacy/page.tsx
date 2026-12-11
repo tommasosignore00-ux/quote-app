@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import LegalLinks from '@/components/LegalLinks';
 import { DEFAULT_PRIVACY_POLICY_IT } from '@/lib/legalDocuments';
 
 export default function PrivacyPage() {
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
       </div>
     );
   }
@@ -55,6 +56,9 @@ export default function PrivacyPage() {
           <div className="prose prose-indigo prose-lg mx-auto">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
           </div>
+        </div>
+        <div className="mt-6">
+          <LegalLinks />
         </div>
       </div>
     </div>
