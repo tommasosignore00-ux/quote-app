@@ -15,7 +15,7 @@ type Consent = 'accepted' | 'rejected';
 /** The Garante asks not to repeat the question for at least six months; then it expires. */
 const CONSENT_MONTHS = 6;
 
-/** False when no statistics tool is configured: nothing to ask, nothing to change. */
+/** False when no statistics tool is configured: the answer is kept for when there is one. */
 export const analyticsConfigured = !!POSTHOG_KEY;
 
 export function readConsent(): Consent | null {
@@ -121,7 +121,7 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
   const [askConsent, setAskConsent] = useState(false);
 
   useEffect(() => {
-    if (!POSTHOG_KEY || isPrivatePath(pathname)) {
+    if (isPrivatePath(pathname)) {
       setAskConsent(false);
       return;
     }
@@ -144,10 +144,6 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     else stopAnalytics();
   };
 
-  if (!POSTHOG_KEY) {
-    return <>{children}</>;
-  }
-
   return (
     <PHProvider client={posthog}>
       {children}
@@ -165,11 +161,11 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
-          <p className="pr-10 text-sm text-slate-700">
-            Usiamo solo cookie tecnici, necessari al funzionamento. Se sei d&apos;accordo,
-            usiamo anche i cookie di PostHog per capire come viene usato Mastrovoce. Se
-            rifiuti o chiudi con la X, funziona tutto lo stesso. Puoi cambiare idea quando
-            vuoi dalla pagina{' '}
+          <p className="pr-10 text-base text-mv-ink">
+            Usiamo cookie tecnici, necessari al funzionamento. Con il tuo consenso useremo
+            anche i cookie statistici di PostHog, per capire come viene usato Mastrovoce
+            {analyticsConfigured ? '' : ': per ora sono spenti'}. Se rifiuti o chiudi con
+            la X, funziona tutto lo stesso. Puoi cambiare idea quando vuoi dalla pagina{' '}
             <a href="/cookie" className="underline">
               Cookie
             </a>
@@ -179,14 +175,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => answer('rejected')}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900"
+              className="min-h-[48px] rounded-xl border-2 border-mv-ink px-3 text-base font-bold text-mv-ink"
             >
               Rifiuta
             </button>
             <button
               type="button"
               onClick={() => answer('accepted')}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900"
+              className="min-h-[48px] rounded-xl border-2 border-mv-ink px-3 text-base font-bold text-mv-ink"
             >
               Accetta
             </button>

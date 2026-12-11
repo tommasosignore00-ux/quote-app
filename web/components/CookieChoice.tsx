@@ -18,16 +18,6 @@ export default function CookieChoice() {
     return () => window.removeEventListener('quoteapp:analytics-consent', sync);
   }, []);
 
-  if (!analyticsConfigured) {
-    return (
-      <p>
-        In questo momento i cookie statistici sono spenti per tutti: usiamo solo quelli
-        necessari, quindi non c’è niente da scegliere. Se li accenderemo, ti chiederemo
-        prima il permesso.
-      </p>
-    );
-  }
-
   return (
     <>
       <p>
@@ -41,6 +31,12 @@ export default function CookieChoice() {
         </strong>
         .
       </p>
+      {analyticsConfigured ? null : (
+        <p>
+          Per ora sono spenti per tutti. Quando li accenderemo, partiranno solo per chi li
+          ha accettati.
+        </p>
+      )}
       {choice ? (
         <button
           type="button"
