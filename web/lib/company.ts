@@ -6,7 +6,7 @@
 const SUPPORT_EMAIL = '';
 const CURRENT_SUPPORT_EMAIL = 'quote.app.support@gmail.com';
 /** [RAGIONE SOCIALE], [PARTITA IVA] and [SEDE]. */
-export const COMPANY_LEGAL_NAME = '';
+export const COMPANY_LEGAL_NAME = 'Tommaso Signore';
 export const COMPANY_VAT_NUMBER = '';
 export const COMPANY_ADDRESS = '';
 /* =================================================================== */

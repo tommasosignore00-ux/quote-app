@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useSubscription } from '@/lib/useSubscription';
 import { resolveVatPercent } from '@/lib/constants';
 import { TabBar } from '@/components/m/ui';
+import LegalConsentPopup from '@/components/LegalConsentPopup';
 import { ProfileContext, type MobileProfile } from '@/components/m/profile';
 
 export default function MobileLayout({ children }: { children: ReactNode }) {
@@ -56,6 +57,7 @@ export default function MobileLayout({ children }: { children: ReactNode }) {
 
   return (
     <ProfileContext.Provider value={mobileProfile}>
+      <LegalConsentPopup />
       <div className="min-h-[100dvh] bg-mv-paper pb-[calc(80px+env(safe-area-inset-bottom))] font-sans text-base text-mv-ink antialiased">
         {children}
       </div>

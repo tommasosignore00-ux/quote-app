@@ -144,7 +144,7 @@ export default function LegalConsentPopup() {
                   className="mt-1 w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                 />
                 <span className="text-sm">
-                  Ho letto e accetto la nuova versione del{' '}
+                  Ho letto e accetto la nuova versione:{' '}
                   <span className="font-medium">
                     {doc.type === 'privacy_policy'
                       ? 'Informativa sulla Privacy'
