@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type RefObject } from 'react';
+import { FREE_TEST } from '@/lib/freeTest';
 import { BrandSymbol, CtaLink } from './primitives';
 
 /** Section A: symbol + name once, "Accedi" and "Prova" visible on phones too. */
@@ -71,7 +72,7 @@ export function StickyCta({
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-mv-line bg-mv-paper px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:hidden">
       <CtaLink href="/auth/register" className="w-full">
-        Prova gratis per 14 giorni
+        {FREE_TEST ? 'Prova gratis' : 'Prova gratis per 14 giorni'}
       </CtaLink>
     </div>
   );

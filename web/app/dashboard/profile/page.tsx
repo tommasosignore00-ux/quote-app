@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { FREE_TEST } from '@/lib/freeTest';
 import { supabase } from '@/lib/supabase';
 import {
   COUNTRIES,
@@ -865,13 +866,15 @@ export default function ProfilePage() {
         ) : (
           <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center">
             <p className="text-sm text-slate-500">{t('automations.unlockWebhooks')}</p>
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard/subscription')}
-              className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
-            >
-              {t('automations.goToSubscription')}
-            </button>
+            {FREE_TEST ? null : (
+              <button
+                type="button"
+                onClick={() => router.push('/dashboard/subscription')}
+                className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
+              >
+                {t('automations.goToSubscription')}
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -980,15 +983,19 @@ export default function ProfilePage() {
         ) : (
           <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center">
             <p className="text-sm text-slate-500">
-              Attiva il piano Team per invitare collaboratori.
+              {FREE_TEST
+                ? 'Gli inviti ai collaboratori non sono compresi nella versione di test.'
+                : 'Attiva il piano Team per invitare collaboratori.'}
             </p>
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard/subscription')}
-              className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
-            >
-              {t('automations.goToSubscription')}
-            </button>
+            {FREE_TEST ? null : (
+              <button
+                type="button"
+                onClick={() => router.push('/dashboard/subscription')}
+                className="mt-3 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
+              >
+                {t('automations.goToSubscription')}
+              </button>
+            )}
           </div>
         )}
       </section>

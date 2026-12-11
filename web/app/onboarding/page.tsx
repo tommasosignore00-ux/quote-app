@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import toast from 'react-hot-toast';
 import { setLanguage } from '@/lib/language';
+import { FREE_TEST } from '@/lib/freeTest';
 import { DEFAULT_COUNTRY_CODE, DEFAULT_LANGUAGE } from '@/lib/constants';
 import {
   chosenFounderOffer,
@@ -111,6 +112,10 @@ export default function OnboardingPage() {
   const handleContinueCompanyInfo = () => {
     if (!formData.company_name.trim()) {
       toast.error("Inserisci il nome dell'azienda");
+      return;
+    }
+    if (FREE_TEST) {
+      handleSkipToTrial();
       return;
     }
     setMainStep(5);
@@ -506,6 +511,7 @@ export default function OnboardingPage() {
             </button>
             <button
               onClick={handleContinueCompanyInfo}
+              disabled={loading}
               className="flex-1 bg-primary hover:bg-primary-dark text-white font-semibold py-3 rounded-lg transition"
             >
               Avanti
@@ -639,7 +645,9 @@ export default function OnboardingPage() {
           <div className="text-6xl mb-6">✅</div>
           <h1 className="text-3xl font-bold mb-4">Tutto pronto</h1>
           <p className="text-slate-200 mb-8">
-            Il tuo account è pronto. Puoi iniziare a preparare i tuoi preventivi.
+            {FREE_TEST
+              ? 'I tuoi dati sono salvati. Mastrovoce è in versione di test gratuita: attiviamo noi il tuo account, poi puoi preparare i preventivi.'
+              : 'Il tuo account è pronto. Puoi iniziare a preparare i tuoi preventivi.'}
           </p>
           <p className="text-slate-200 mb-8">
             In cantiere userai l&apos;app Mastrovoce sul telefono, con lo stesso account.

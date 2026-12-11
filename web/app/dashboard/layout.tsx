@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useSubscription } from '@/lib/useSubscription';
 import { prefersPhoneVersion } from '@/lib/mobileWeb';
+import { FREE_TEST } from '@/lib/freeTest';
 
 import LegalConsentPopup from '@/components/LegalConsentPopup';
 import QuoteAcceptedPopup from '@/components/QuoteAcceptedPopup';
@@ -33,8 +34,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // "Versione completa" (?versione=computer) keeps the full site for this visit.
       try {
         const params = new URLSearchParams(window.location.search);
-        if (params.get('versione') === 'computer')
-          {sessionStorage.setItem('mastrovoce:full-site', '1');}
+        if (params.get('versione') === 'computer') {
+          sessionStorage.setItem('mastrovoce:full-site', '1');
+        }
         const wantsFull = sessionStorage.getItem('mastrovoce:full-site') === '1';
         if (
           !wantsFull &&
@@ -64,12 +66,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
 
     // Priority 2: Check subscription access (if not skipped)
-    if (!hasAccess) {
+    // The page it leads to must not redirect to itself.
+    if (!hasAccess && pathname !== '/dashboard/subscription') {
       console.log('No subscription access, redirecting...');
       window.location.href = '/dashboard/subscription';
       return;
     }
-  }, [authChecked, loading, hasAccess, profile?.onboarding_completed]);
+  }, [authChecked, loading, hasAccess, pathname, profile?.onboarding_completed]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -83,6 +86,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {t('messages.loading')}
       </div>
     );
+  }
+
+  // Waiting for activation: only the message, readable on a phone too.
+  if (FREE_TEST && !hasAccess && pathname === '/dashboard/subscription') {
+    return <main className="min-h-screen bg-mv-paper">{children}</main>;
   }
 
   return (
@@ -138,13 +146,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <User size={18} aria-hidden="true" />
             {t('main.profile')}
           </Link>
-          <Link
-            href="/dashboard/subscription"
-            className={`flex items-center gap-2 min-h-[44px] py-2 px-3 rounded-lg ${pathname === '/dashboard/subscription' ? 'bg-primary' : 'hover:bg-slate-700'}`}
-          >
-            <CreditCard size={18} aria-hidden="true" />
-            {t('subscription.title')}
-          </Link>
+          {FREE_TEST ? null : (
+            <Link
+              href="/dashboard/subscription"
+              className={`flex items-center gap-2 min-h-[44px] py-2 px-3 rounded-lg ${pathname === '/dashboard/subscription' ? 'bg-primary' : 'hover:bg-slate-700'}`}
+            >
+              <CreditCard size={18} aria-hidden="true" />
+              {t('subscription.title')}
+            </Link>
+          )}
         </nav>
         <div className="p-4 border-t border-slate-700">
           <button

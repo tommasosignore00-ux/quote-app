@@ -50,6 +50,7 @@ import {
   TickRule,
 } from '@/components/landing/primitives';
 import { companyLine, supportEmail } from '@/lib/company';
+import { FREE_TEST } from '@/lib/freeTest';
 
 /* ================= DA RIEMPIRE PRIMA DI PUBBLICARE =================
  * Empty values are never shown to visitors.
@@ -60,6 +61,11 @@ const FOUNDER_NAME = '';
 /** Set to true only if "in Italia" (section G, short version) is confirmed. */
 const MADE_IN_ITALY_CONFIRMED = false;
 /* =================================================================== */
+
+const CTA_TEXT = FREE_TEST ? 'Prova gratis' : 'Prova gratis per 14 giorni';
+const CTA_NOTE = FREE_TEST
+  ? 'Versione di test gratuita, senza carta · attiviamo noi il tuo account'
+  : "Carta richiesta all'attivazione · disdici in qualsiasi momento";
 
 const SESSION_ATTR = 'data-mv-session';
 // Runs before the first paint: if a Supabase session cookie exists, the landing stays
@@ -77,7 +83,7 @@ export default function HomePage() {
   const founderSlots = useFounderSlots();
   const heroRef = useRef<HTMLElement>(null);
   const pricesRef = useRef<HTMLElement>(null);
-  const showFounder = founderPlacesText(founderSlots) !== null;
+  const showFounder = !FREE_TEST && founderPlacesText(founderSlots) !== null;
 
   useEffect(() => {
     const reveal = () => document.documentElement.removeAttribute(SESSION_ATTR);
@@ -144,11 +150,9 @@ export default function HomePage() {
             </div>
             <div className="mt-4 sm:mt-8">
               <CtaLink href="/auth/register" className="w-full sm:w-auto">
-                Prova gratis per 14 giorni
+                {CTA_TEXT}
               </CtaLink>
-              <p className="mt-2 text-base text-mv-muted">
-                Carta richiesta all&apos;attivazione · disdici in qualsiasi momento
-              </p>
+              <p className="mt-2 text-base text-mv-muted">{CTA_NOTE}</p>
             </div>
             <div className="hidden lg:block">
               <HeroLinks showFounder={showFounder} />
@@ -439,19 +443,21 @@ export default function HomePage() {
 
       {/* F. Quanto costa */}
       <section
-        id="prezzi"
+        id={FREE_TEST ? undefined : 'prezzi'}
         ref={pricesRef}
-        aria-labelledby="quanto-costa"
+        aria-label={FREE_TEST ? 'Inizia' : 'Quanto costa'}
         className="scroll-mt-4 border-t border-mv-line"
       >
-        <div className={`${WRAP} py-14 sm:py-20`}>
-          <h2 id="quanto-costa" className={H2}>
-            Quanto costa
-          </h2>
-          <div className="mt-8">
-            <Pricing founderSlots={founderSlots} />
+        {FREE_TEST ? null : (
+          <div className={`${WRAP} py-14 sm:py-20`}>
+            <h2 id="quanto-costa" className={H2}>
+              Quanto costa
+            </h2>
+            <div className="mt-8">
+              <Pricing founderSlots={founderSlots} />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Chiusura: la sera libera (the only dark band of the page) */}
         <div className="bg-mv-ink text-mv-paper">
@@ -467,11 +473,9 @@ export default function HomePage() {
                 sempre allineati al tuo listino.
               </p>
               <CtaLink href="/auth/register" className="mt-8 w-full sm:w-auto">
-                Prova gratis per 14 giorni
+                {CTA_TEXT}
               </CtaLink>
-              <p className="mt-2 text-base text-stone-300">
-                Carta richiesta all&apos;attivazione · disdici in qualsiasi momento
-              </p>
+              <p className="mt-2 text-base text-stone-300">{CTA_NOTE}</p>
             </div>
             <figure>
               <ScreenSlot slot={MEDIA.preventiviAccettati}>

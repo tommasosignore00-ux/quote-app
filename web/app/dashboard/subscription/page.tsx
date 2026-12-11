@@ -5,8 +5,14 @@ import { founderSlotsText, useFounderSlots } from '@/lib/useFounderSlots';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import toast from 'react-hot-toast';
+import TestAccess from '@/components/TestAccess';
+import { FREE_TEST } from '@/lib/freeTest';
 
 export default function SubscriptionPage() {
+  return FREE_TEST ? <TestAccess /> : <Plans />;
+}
+
+function Plans() {
   const { t } = useTranslation();
   const [user, setUser] = useState<any>(null);
   const founderSlots = useFounderSlots();

@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { FREE_TEST } from '@/lib/freeTest';
 
 interface Qa {
   q: string;
   a: ReactNode;
+  /** About prices: hidden during the free test. */
+  paid?: boolean;
 }
 
 const WORK: Qa[] = [
@@ -41,7 +44,9 @@ const WORK: Qa[] = [
   },
   {
     q: 'Quanto costa?',
-    a: "€29,99 al mese, con 14 giorni di prova gratuita e disdetta in qualsiasi momento. I primi 50 clienti possono scegliere l'offerta fondatori, descritta nella sezione Prezzi.",
+    a: FREE_TEST
+      ? 'Niente: Mastrovoce è in versione di test gratuita e non chiediamo la carta.'
+      : "€29,99 al mese, con 14 giorni di prova gratuita e disdetta in qualsiasi momento. I primi 50 clienti possono scegliere l'offerta fondatori, descritta nella sezione Prezzi.",
   },
 ];
 
@@ -56,10 +61,12 @@ const OFFICE: Qa[] = [
   },
   {
     q: 'Siamo in più persone: come funziona?',
+    paid: true,
     a: 'Il piano Team include 5 utenti, titolare compreso, a €79,99 al mese. Ogni utente aggiuntivo costa €9,99 al mese, fino a un massimo di 10.',
   },
   {
     q: 'Il prezzo fondatori vale anche per il Team?',
+    paid: true,
     a: "No, l'offerta è valida solo per i piani Mensile e Annuale.",
   },
   {
@@ -80,6 +87,7 @@ const OFFICE: Qa[] = [
   },
   {
     q: "E l'IVA sui prezzi dell'abbonamento?",
+    paid: true,
     a: 'Le condizioni fiscali definitive saranno indicate a breve.',
   },
 ];
@@ -87,15 +95,17 @@ const OFFICE: Qa[] = [
 function QaList({ items }: { items: Qa[] }) {
   return (
     <div className="border-t border-mv-line">
-      {items.map((item) => (
-        <div
-          key={item.q}
-          className="grid gap-2 border-b border-mv-line py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10"
-        >
-          <h3 className="text-lg font-bold leading-7 sm:text-xl">{item.q}</h3>
-          <p className="text-base leading-7 text-mv-ink sm:text-lg">{item.a}</p>
-        </div>
-      ))}
+      {items
+        .filter((item) => !(FREE_TEST && item.paid))
+        .map((item) => (
+          <div
+            key={item.q}
+            className="grid gap-2 border-b border-mv-line py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10"
+          >
+            <h3 className="text-lg font-bold leading-7 sm:text-xl">{item.q}</h3>
+            <p className="text-base leading-7 text-mv-ink sm:text-lg">{item.a}</p>
+          </div>
+        ))}
     </div>
   );
 }

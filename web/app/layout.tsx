@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="description"
-          content="Preventivi dettati in cantiere, con i prezzi del tuo listino e il modello Word della tua azienda. Per fabbri, idraulici, elettricisti e imprese edili. 14 giorni di prova gratuita."
+          content="Preventivi dettati in cantiere, con i prezzi del tuo listino e il modello Word della tua azienda. Per fabbri, idraulici, elettricisti e imprese edili. Versione di test gratuita."
         />
         <meta
           name="keywords"

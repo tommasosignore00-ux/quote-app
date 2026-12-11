@@ -121,6 +121,10 @@ export default function RegisterPage() {
               Al momento il servizio è disponibile solo in Italia.
             </p>
           </div>
+          <p className="rounded-lg border border-mv-line bg-mv-paper p-3 text-base">
+            <strong>Versione di test gratuita.</strong> Il servizio è fornito così
+            com&apos;è, senza garanzie: controlla sempre il preventivo prima di inviarlo.
+          </p>
           <LegalModule value={legalConsent} onChange={setLegalConsent} />
           <button type="submit" disabled={loading} className="w-full btn-primary">
             {loading ? '...' : t('auth.register')}
