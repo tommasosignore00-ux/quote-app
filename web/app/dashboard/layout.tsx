@@ -1,6 +1,6 @@
 'use client';
 
-import { CreditCard, FileText, Hammer, List, Receipt, User } from 'lucide-react';
+import { CreditCard, FileText, Hammer, List, User } from 'lucide-react';
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -124,13 +124,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             <List size={18} aria-hidden="true" />
             {t('main.listini')}
-          </Link>
-          <Link
-            href="/dashboard/fatture"
-            className={`flex items-center gap-2 min-h-[44px] py-2 px-3 rounded-lg ${pathname === '/dashboard/fatture' ? 'bg-primary' : 'hover:bg-slate-700'}`}
-          >
-            <Receipt size={18} aria-hidden="true" />
-            Fatture
           </Link>
           <Link
             href="/dashboard/profile"

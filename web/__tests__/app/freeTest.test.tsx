@@ -43,7 +43,8 @@ describe('free test phase', () => {
     expect(container.textContent).not.toContain('€');
     expect(container.querySelector('a[href="/dashboard/subscription"]')).toBeNull();
     expect(screen.getByRole('navigation')).toBeTruthy();
-    // Its "Connetti" buttons do nothing yet.
+    // Not finished: "Connetti" does nothing, and the invoice file has made-up company data.
     expect(container.querySelector('a[href="/dashboard/integrazioni"]')).toBeNull();
+    expect(container.querySelector('a[href="/dashboard/fatture"]')).toBeNull();
   });
 });

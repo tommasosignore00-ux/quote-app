@@ -291,7 +291,7 @@ export default function OnboardingPage() {
           <div className="text-6xl mb-6" />
           <h1 className="text-4xl font-bold mb-4">Benvenuto in Mastrovoce</h1>
           <p className="text-slate-200 mb-8 text-lg">
-            Create professional quotes and manage your clients with ease.
+            Prepari i preventivi a voce, con i tuoi prezzi.
           </p>
           <ul className="text-left space-y-3 mb-8 text-slate-300">
             <li className="flex items-center">
@@ -299,8 +299,8 @@ export default function OnboardingPage() {
               voce
             </li>
             <li className="flex items-center">
-              <span className="text-green-400 mr-3 text-xl">✓</span> Pensato per il
-              mercato italiano (IVA, fatturazione elettronica)
+              <span className="text-green-400 mr-3 text-xl">✓</span> Prezzi presi dal tuo
+              listino
             </li>
             <li className="flex items-center">
               <span className="text-green-400 mr-3 text-xl">✓</span> Modelli di preventivo
