@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import toast from 'react-hot-toast';
 import { analytics } from '@/lib/analytics';
 import Link from 'next/link';
-import LegalModule from '@/components/LegalModule';
+import LegalModule, { type LegalConsent } from '@/components/LegalModule';
 import { DEFAULT_COUNTRY_CODE, DEFAULT_LANGUAGE } from '@/lib/constants';
 import { rememberOfferFromUrl } from '@/lib/useFounderSlots';
 
@@ -20,10 +20,10 @@ export default function RegisterPage() {
   // App disponibile solo in Italia
   const countryCode = DEFAULT_COUNTRY_CODE;
   const language = DEFAULT_LANGUAGE;
-  const [legalAccepted, setLegalAccepted] = useState<Record<string, boolean>>({});
-  const [legalDocuments, setLegalDocuments] = useState<{ id: string; version: string }[]>(
-    []
-  );
+  const [legalConsent, setLegalConsent] = useState<LegalConsent>({
+    privacy: false,
+    terms: false,
+  });
   const [loading, setLoading] = useState(false);
 
   // The landing page's founder button arrives here with ?offer=founder.
@@ -37,8 +37,8 @@ export default function RegisterPage() {
       toast.error('Le password non coincidono');
       return;
     }
-    if (Object.values(legalAccepted).some((v) => !v)) {
-      toast.error('Devi accettare tutti i documenti legali');
+    if (!legalConsent.privacy || !legalConsent.terms) {
+      toast.error('Per registrarti servono le spunte su Privacy e Termini.');
       return;
     }
     setLoading(true);
@@ -51,7 +51,7 @@ export default function RegisterPage() {
           password,
           country_code: countryCode,
           language,
-          legalAccepted: legalDocuments.filter((doc) => legalAccepted[doc.id]),
+          legalConsent,
         }),
       });
       const data = await res.json();
@@ -121,12 +121,7 @@ export default function RegisterPage() {
               Al momento il servizio è disponibile solo in Italia.
             </p>
           </div>
-          <LegalModule
-            countryCode={countryCode}
-            onAccept={setLegalAccepted}
-            onDocumentsLoaded={setLegalDocuments}
-            accepted={legalAccepted}
-          />
+          <LegalModule value={legalConsent} onChange={setLegalConsent} />
           <button type="submit" disabled={loading} className="w-full btn-primary">
             {loading ? '...' : t('auth.register')}
           </button>

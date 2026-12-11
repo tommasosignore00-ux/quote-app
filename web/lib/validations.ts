@@ -27,14 +27,12 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'La password deve avere almeno 8 caratteri'),
   country_code: activeCountrySchema.optional().nullable(),
   language: activeLanguageSchema.optional().nullable(),
-  legalAccepted: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        version: z.string(),
-      })
-    )
-    .optional(),
+  legalConsent: z
+    .object({ privacy: z.boolean(), terms: z.boolean() })
+    .optional()
+    .refine((consent) => consent?.privacy === true && consent.terms === true, {
+      message: 'Per registrarti servono le spunte su Privacy e Termini.',
+    }),
 });
 
 export const loginSchema = z.object({

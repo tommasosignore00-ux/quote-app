@@ -13,13 +13,29 @@ jest.mock('@/lib/rate-limit', () => ({
   rateLimitAuth: jest.fn().mockResolvedValue({ success: true, headers: {} }),
 }));
 
+const insert = jest.fn();
+
 jest.mock('@/lib/supabase-server', () => ({
   supabaseAdmin: {
-    from: jest.fn(() => ({
-      update: jest.fn().mockReturnThis(),
-      insert: jest.fn().mockResolvedValue({ data: null, error: null }),
-      eq: jest.fn().mockResolvedValue({ data: null, error: null }),
-    })),
+    from: (table: string) => {
+      const filters: string[] = [];
+      const query = {
+        update: () => query,
+        select: () => query,
+        order: () => query,
+        limit: () => query,
+        eq: (_column: string, value: string) => {
+          filters.push(value);
+          return query;
+        },
+        maybeSingle: async () => ({ data: { id: `${filters[0]}-id`, version: '1.1' } }),
+        insert: async (row: unknown) => {
+          insert(table, row);
+          return { error: null };
+        },
+      };
+      return query;
+    },
   },
 }));
 
@@ -31,7 +47,11 @@ function request(body: unknown) {
   });
 }
 
-const valid = { email: 'test@example.com', password: 'password123' };
+const valid = {
+  email: 'test@example.com',
+  password: 'password123',
+  legalConsent: { privacy: true, terms: true },
+};
 
 describe('POST /api/auth/register', () => {
   beforeEach(() => {
@@ -41,6 +61,31 @@ describe('POST /api/auth/register', () => {
   it('returns 400 if email or password is missing', async () => {
     const response = await POST(request({ email: '' }));
     expect(response.status).toBe(400);
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['only privacy', { privacy: true, terms: false }],
+    ['only terms', { privacy: false, terms: true }],
+  ])('refuses the registration with %s accepted', async (_name, legalConsent) => {
+    const response = await POST(request({ ...valid, legalConsent }));
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain('Privacy e Termini');
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('records the current version of both documents', async () => {
+    signUp.mockResolvedValue({
+      data: { user: { id: 'test-uuid', identities: [{ id: 'identity' }] } },
+      error: null,
+    });
+    await POST(request(valid));
+    expect(insert.mock.calls).toEqual(
+      ['privacy_policy', 'terms_of_service'].map((type) => [
+        'legal_acceptances',
+        { user_id: 'test-uuid', document_id: `${type}-id`, document_version: '1.1' },
+      ])
+    );
   });
 
   it('asks for email verification and does not pre-confirm the address', async () => {

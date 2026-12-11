@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../../../../lib/supabase-server';
 import { registerSchema, validateRequest } from '../../../../lib/validations';
-import { normalizeCountryCode, normalizeLanguage } from '../../../../lib/constants';
+import {
+  DEFAULT_COUNTRY_CODE,
+  normalizeCountryCode,
+  normalizeLanguage,
+} from '../../../../lib/constants';
 import { rateLimitAuth } from '../../../../lib/rate-limit';
 
 const supabase = supabaseAdmin;
@@ -11,6 +15,31 @@ const supabase = supabaseAdmin;
 // Same answer for new and existing addresses, so the form cannot probe for accounts.
 function acceptedResponse() {
   return NextResponse.json({ ok: true, verificationRequired: true });
+}
+
+/**
+ * Saves which version of each document was in force at sign-up. The server looks it up, so
+ * the browser cannot choose it. If this fails, onboarding finds no consent and asks again.
+ */
+async function recordConsent(userId: string) {
+  for (const type of ['privacy_policy', 'terms_of_service']) {
+    const { data: doc } = await supabase
+      .from('legal_documents')
+      .select('id, version')
+      .eq('type', type)
+      .eq('country_code', DEFAULT_COUNTRY_CODE)
+      .order('effective_date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { error } = doc
+      ? await supabase.from('legal_acceptances').insert({
+          user_id: userId,
+          document_id: doc.id,
+          document_version: doc.version,
+        })
+      : { error: { code: 'no-document' } };
+    if (error) console.error('consent not recorded:', type, error.code);
+  }
 }
 
 export async function POST(req: Request) {
@@ -33,7 +62,7 @@ export async function POST(req: Request) {
     if (!validation.success) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { email, password, country_code, language, legalAccepted } = validation.data;
+    const { email, password, country_code, language } = validation.data;
 
     // signUp sends the verification email and, with confirmations on, gives the same
     // answer for addresses that already exist (a user with no identities).
@@ -72,20 +101,7 @@ export async function POST(req: Request) {
       })
       .eq('id', user.id);
 
-    // Record legal acceptances if provided
-    if (Array.isArray(legalAccepted)) {
-      for (const doc of legalAccepted) {
-        try {
-          await supabase.from('legal_acceptances').insert({
-            user_id: user.id,
-            document_id: doc.id,
-            document_version: doc.version,
-          });
-        } catch (e) {
-          /* ignore */
-        }
-      }
-    }
+    await recordConsent(user.id);
 
     return acceptedResponse();
   } catch {
