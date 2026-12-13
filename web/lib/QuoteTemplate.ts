@@ -373,7 +373,21 @@ export function sanitizeTemplateMarkup(html: string): string {
   return clean
     .replace(/@import[^;]*;?/gi, '')
     .replace(/url\(\s*(["']?)(?!data:image\/)[^)]*\1\s*\)/gi, 'none')
-    .replace(/expression\s*\(/gi, '(');
+    .replace(/expression\s*\(/gi, '(')
+    .replace(/\{[^{}]*\}|\sstyle=(["'])[\s\S]*?\1/gi, unpinBlocks);
+}
+
+/**
+ * A footer pinned to the bottom of the screen covers the items of any quote longer than
+ * the window, and is drawn over them in the PDF: it goes after the content instead.
+ */
+function unpinBlocks(css: string): string {
+  const pinned =
+    /position\s*:\s*(?:fixed|sticky)/i.test(css) ||
+    (/position\s*:\s*absolute/i.test(css) && /[{;"'\s]bottom\s*:/i.test(css));
+  return pinned
+    ? css.replace(/position\s*:\s*(?:fixed|sticky|absolute)/gi, 'position:static')
+    : css;
 }
 
 /**
@@ -974,6 +988,9 @@ function processCustomTemplate(template: string, data: QuoteData): string {
         swift: data.swift,
         vatNumber: data.vatNumber,
         fiscalCode: data.fiscalCode,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
         lavoroTitle: data.lavoroTitle,
       }),
       data.items,

@@ -4,8 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Download, FileText, Mail, Send } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { createQuotePdf, downloadFile } from '@/lib/quotePdf';
 import { supabase } from '@/lib/supabase';
 import { normalizeCountryCode, resolveVatPercent } from '@/lib/constants';
 import { generateQuoteHTML, quoteLineExtras, type QuoteData } from '@/lib/QuoteTemplate';
@@ -22,19 +21,6 @@ import {
 } from '@/components/m/ui';
 
 const VAT_PRESETS = ['22', '10', '5', '4', '0'];
-
-/** Off-screen copy for the PDF: html2canvas can read it, nothing inside it can run. */
-function renderForCapture(html: string): Promise<HTMLIFrameElement> {
-  return new Promise((resolve) => {
-    const frame = document.createElement('iframe');
-    frame.setAttribute('sandbox', 'allow-same-origin');
-    frame.style.cssText =
-      'position:fixed;left:-10000px;top:0;width:800px;height:1200px;border:0';
-    frame.onload = () => resolve(frame);
-    frame.srcdoc = html;
-    document.body.appendChild(frame);
-  });
-}
 
 export default function MobileQuote() {
   const { id } = useParams<{ id: string }>();
@@ -290,29 +276,10 @@ export default function MobileQuote() {
     setBusy(true);
     setMessage(null);
     try {
-      const frame = await renderForCapture(html);
-      const body = frame.contentDocument?.body;
-      if (body) {
-        // iPhone refuses canvases above about 16 million pixels and returns a blank image.
-        const area = Math.max(1, body.scrollWidth * body.scrollHeight);
-        const scale = Math.min(2, Math.sqrt(14_000_000 / area));
-        const canvas = await html2canvas(body, { scale });
-        const pdf = new jsPDF({ format: 'a4' });
-        const width = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const height = (canvas.height * width) / canvas.width;
-        const image = canvas.toDataURL('image/png');
-        // Long quotes continue on the next pages.
-        for (let offset = 0; offset < height; offset += pageHeight) {
-          if (offset > 0) pdf.addPage();
-          pdf.addImage(image, 'PNG', 0, -offset, width, height);
-        }
-        const name = `Preventivo-${title}-Rev${String(revision).padStart(2, '0')}.pdf`;
-        const file = new File([pdf.output('blob')], name, { type: 'application/pdf' });
-        if (navigator.canShare?.({ files: [file] })) setPdfFile(file);
-        else pdf.save(name);
-      }
-      frame.remove();
+      const name = `Preventivo-${title}-Rev${String(revision).padStart(2, '0')}.pdf`;
+      const file = await createQuotePdf(html, name);
+      if (navigator.canShare?.({ files: [file] })) setPdfFile(file);
+      else downloadFile(file);
     } catch {
       setMessage({
         text: 'PDF non creato. Riprova o manda il link al cliente.',

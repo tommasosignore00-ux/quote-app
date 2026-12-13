@@ -34,7 +34,9 @@ export async function POST(req: Request) {
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('company_name, email, vat_number, fiscal_code, iban')
+      .select(
+        'company_name, email, vat_number, fiscal_code, iban, address, city, postal_code'
+      )
       .eq('id', user.id)
       .maybeSingle();
     const keepValues = [
@@ -96,7 +98,14 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       template,
-      preview: previewTemplate(template, profile?.company_name),
+      preview: previewTemplate(template, profile?.company_name, {
+        vatNumber: profile?.vat_number,
+        fiscalCode: profile?.fiscal_code,
+        iban: profile?.iban,
+        address: profile?.address,
+        city: profile?.city,
+        postalCode: profile?.postal_code,
+      }),
       notes: result.notes,
       missing: result.missing,
       warnings: result.warnings,

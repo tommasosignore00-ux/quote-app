@@ -7,8 +7,7 @@ import { normalizeCountryCode, resolveVatPercent } from '@/lib/constants';
 import { generateQuoteHTML, QuoteData, quoteLineExtras } from '@/lib/QuoteTemplate';
 import toast from 'react-hot-toast';
 import { analytics } from '@/lib/analytics';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { createQuotePdf, downloadFile } from '@/lib/quotePdf';
 
 type Lavoro = {
   id: string;
@@ -22,22 +21,6 @@ type QuotePreviewProps = {
   lavoro: Lavoro;
 };
 
-/**
- * Off-screen copy for the PDF. allow-same-origin lets html2canvas read the document;
- * without allow-scripts nothing inside it can run.
- */
-function renderForCapture(html: string): Promise<HTMLIFrameElement> {
-  return new Promise((resolve) => {
-    const frame = document.createElement('iframe');
-    frame.setAttribute('sandbox', 'allow-same-origin');
-    frame.style.cssText =
-      'position:fixed;left:-10000px;top:0;width:800px;height:1200px;border:0';
-    frame.onload = () => resolve(frame);
-    frame.srcdoc = html;
-    document.body.appendChild(frame);
-  });
-}
-
 /** Common Italian VAT rates; any other value can be typed. */
 const VAT_PRESETS = ['22', '10', '5', '4', '0'];
 
@@ -48,6 +31,7 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
   const [htmlContent, setHtmlContent] = useState('');
   const [revision, setRevision] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<
@@ -205,27 +189,19 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
     }
     const rev = String(revision).padStart(2, '0');
 
-    if (asPdf) {
-      const frame = await renderForCapture(htmlContent);
-      const el = frame.contentDocument?.body;
-      if (el) {
-        const canvas = await html2canvas(el, { scale: 2 });
-        const pdf = new jsPDF({ format: 'a4' });
-        const imgData = canvas.toDataURL('image/png');
-        const pdfW = pdf.internal.pageSize.getWidth();
-        const pdfH = (canvas.height * pdfW) / canvas.width;
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfW, Math.min(pdfH, 297));
-        pdf.save(`Preventivo-${lavoro.title}-Rev${rev}.pdf`);
-      }
-      frame.remove();
-    } else {
-      const blob = new Blob([htmlContent], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Preventivo-${lavoro.title}-Rev${rev}.html`;
-      a.click();
-      URL.revokeObjectURL(url);
+    const name = `Preventivo-${lavoro.title}-Rev${rev}`;
+    setDownloading(true);
+    try {
+      downloadFile(
+        asPdf
+          ? await createQuotePdf(htmlContent, `${name}.pdf`)
+          : new File([htmlContent], `${name}.html`, { type: 'text/html' })
+      );
+    } catch {
+      toast.error('PDF non creato. Riprova, oppure scarica il preventivo in HTML.');
+      return;
+    } finally {
+      setDownloading(false);
     }
 
     const {
@@ -384,10 +360,18 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
                 </button>
               ) : (
                 <>
-                  <button onClick={() => handleDownload(true)} className="btn-primary">
-                    {t('quote.downloadPdf')}
+                  <button
+                    onClick={() => handleDownload(true)}
+                    disabled={downloading}
+                    className="btn-primary"
+                  >
+                    {downloading ? 'Preparo il PDF...' : t('quote.downloadPdf')}
                   </button>
-                  <button onClick={() => handleDownload(false)} className="btn-primary">
+                  <button
+                    onClick={() => handleDownload(false)}
+                    disabled={downloading}
+                    className="btn-primary"
+                  >
                     {t('quote.downloadHtml')}
                   </button>
                   <button

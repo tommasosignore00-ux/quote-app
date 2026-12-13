@@ -800,6 +800,9 @@ function processCustomTemplate(template: string, rawData: QuoteData): string {
       swift: data.swift,
       vatNumber: data.vatNumber,
       fiscalCode: data.fiscalCode,
+      address: data.address,
+      city: data.city,
+      postalCode: data.postalCode,
       lavoroTitle: data.lavoroTitle,
     }), data.items, currency, cc, Number(data.vat_percent) || 0)
     .replace(/\{\{lavoroTitle\}\}/g, () => data.lavoroTitle || '')
