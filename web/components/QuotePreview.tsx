@@ -7,6 +7,11 @@ import { normalizeCountryCode, resolveVatPercent } from '@/lib/constants';
 import { generateQuoteHTML, QuoteData, quoteLineExtras } from '@/lib/QuoteTemplate';
 import toast from 'react-hot-toast';
 import { analytics } from '@/lib/analytics';
+import {
+  preferredTemplate,
+  rememberTemplate,
+  type TemplateChoice,
+} from '@/lib/templateChoice';
 import { createQuotePdf, downloadFile } from '@/lib/quotePdf';
 
 type Lavoro = {
@@ -34,10 +39,9 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
   const [downloading, setDownloading] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState<
-    'classic' | 'minimal' | 'professional' | 'custom'
-  >('classic');
-  const [hasCustomTemplate, setHasCustomTemplate] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateChoice>('classic');
+  const [customTemplate, setCustomTemplate] = useState<string | null>(null);
+  const [userId, setUserId] = useState('');
   /** VAT chosen for this job's quote; '' = the profile's rate. */
   const [vatChoice, setVatChoice] = useState('');
   const [customVat, setCustomVat] = useState('');
@@ -73,7 +77,10 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
         .select('custom_template_html')
         .eq('id', user.id)
         .single();
-      setHasCustomTemplate(!!profile?.custom_template_html);
+      const own = profile?.custom_template_html || null;
+      setUserId(user.id);
+      setCustomTemplate(own);
+      setSelectedTemplate(preferredTemplate(user.id, own));
     };
     checkCustomTemplate();
   }, []);
@@ -285,17 +292,18 @@ export default function QuotePreview({ lavoroId, lavoro }: QuotePreviewProps) {
     <div className="flex gap-2 items-center">
       <select
         value={selectedTemplate}
-        onChange={(e) =>
-          setSelectedTemplate(
-            e.target.value as 'classic' | 'minimal' | 'professional' | 'custom'
-          )
-        }
+        onChange={(e) => {
+          const choice = e.target.value as TemplateChoice;
+          setSelectedTemplate(choice);
+          if (userId) rememberTemplate(userId, choice, customTemplate);
+        }}
+        aria-label="Template del preventivo"
         className="px-3 py-2 border rounded-lg text-sm"
       >
         <option value="classic">Template: Classico</option>
         <option value="minimal">Template: Minimalista</option>
         <option value="professional">Template: Professionale</option>
-        {hasCustomTemplate && <option value="custom">Template: Personalizzato</option>}
+        {customTemplate && <option value="custom">Template: Personalizzato</option>}
       </select>
       <label className="flex items-center gap-2 text-sm">
         <span>IVA</span>

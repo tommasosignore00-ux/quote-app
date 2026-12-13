@@ -28,6 +28,50 @@ function renderForCapture(html: string): Promise<HTMLIFrameElement> {
   });
 }
 
+/**
+ * html2canvas finds where text sits by measuring a tiny picture in the site's own page, where
+ * Tailwind shows pictures as blocks: every word would land on the line below it.
+ */
+async function withInlinePictures<T>(work: () => Promise<T>): Promise<T> {
+  const style = document.createElement('style');
+  style.textContent =
+    'body > div > img[src^="data:image/gif"]{display:inline !important}';
+  document.head.appendChild(style);
+  try {
+    return await work();
+  } finally {
+    style.remove();
+  }
+}
+
+/**
+ * Two touching cells share one line on screen, but html2canvas draws both: the second one is
+ * taken away, so lines in the PDF are not twice as thick.
+ */
+export function mergeCellLines(doc: Document) {
+  const view = doc.defaultView;
+  if (!view) return;
+  const hasLine = (cell: Element | undefined, side: 'Bottom' | 'Right') =>
+    Boolean(cell) && view.getComputedStyle(cell!)[`border${side}Style`] !== 'none';
+  doc.querySelectorAll('table').forEach((table) => {
+    if (view.getComputedStyle(table).borderCollapse !== 'collapse') return;
+    const rows = Array.from(table.rows);
+    const double: Array<[HTMLTableCellElement, 'border-top' | 'border-left']> = [];
+    rows.forEach((row, rowIndex) => {
+      const cells = Array.from(row.cells);
+      const above = Array.from(rows[rowIndex - 1]?.cells || []);
+      const aligned =
+        above.length === cells.length &&
+        cells.every((cell, i) => cell.colSpan === above[i]?.colSpan);
+      cells.forEach((cell, i) => {
+        if (aligned && hasLine(above[i], 'Bottom')) double.push([cell, 'border-top']);
+        if (i > 0 && hasLine(cells[i - 1], 'Right')) double.push([cell, 'border-left']);
+      });
+    });
+    for (const [cell, side] of double) cell.style.setProperty(side, 'none', 'important');
+  });
+}
+
 async function buildPdf(html: string, onFrame: (frame: HTMLIFrameElement) => void) {
   const frame = await renderForCapture(html);
   onFrame(frame);
@@ -36,7 +80,10 @@ async function buildPdf(html: string, onFrame: (frame: HTMLIFrameElement) => voi
   // iPhone refuses canvases above about 16 million pixels and returns a blank image.
   const area = Math.max(1, body.scrollWidth * body.scrollHeight);
   const scale = Math.min(2, Math.sqrt(14_000_000 / area));
-  const canvas = await html2canvas(body, { scale, useCORS: true });
+  mergeCellLines(body.ownerDocument);
+  const canvas = await withInlinePictures(() =>
+    html2canvas(body, { scale, useCORS: true })
+  );
 
   const pdf = new jsPDF({ format: 'a4' });
   const width = pdf.internal.pageSize.getWidth();

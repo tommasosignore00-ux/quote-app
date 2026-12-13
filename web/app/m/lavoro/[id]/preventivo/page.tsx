@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Download, FileText, Mail, Send } from 'lucide-react';
+import { preferredTemplate, rememberTemplate } from '@/lib/templateChoice';
 import { createQuotePdf, downloadFile } from '@/lib/quotePdf';
 import { supabase } from '@/lib/supabase';
 import { normalizeCountryCode, resolveVatPercent } from '@/lib/constants';
@@ -28,7 +29,7 @@ export default function MobileQuote() {
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
-  const [hasCustom, setHasCustom] = useState(false);
+  const [customTemplate, setCustomTemplate] = useState<string | null>(null);
   const [template, setTemplate] = useState<'classic' | 'custom'>('classic');
   const [vat, setVat] = useState('');
   const [vatCustom, setVatCustom] = useState('');
@@ -73,7 +74,11 @@ export default function MobileQuote() {
         .select('custom_template_html')
         .eq('id', profileInfo.id)
         .single();
-      setHasCustom(Boolean(p?.custom_template_html));
+      const own = p?.custom_template_html || null;
+      setCustomTemplate(own);
+      setTemplate(
+        preferredTemplate(profileInfo.id, own) === 'custom' ? 'custom' : 'classic'
+      );
     };
     load();
   }, [id, profileInfo.id]);
@@ -339,7 +344,7 @@ export default function MobileQuote() {
           Vale per tutte le voci, tranne quelle con un&apos;IVA propria.
         </p>
 
-        {hasCustom ? (
+        {customTemplate ? (
           <>
             <h2 className="mb-3 text-[22px] font-bold">Modello del preventivo</h2>
             <div className="mb-5 flex flex-wrap gap-2">
@@ -354,6 +359,7 @@ export default function MobileQuote() {
                   selected={template === value}
                   onClick={() => {
                     setTemplate(value);
+                    rememberTemplate(profileInfo.id, value, customTemplate);
                     setHtml('');
                   }}
                 >
