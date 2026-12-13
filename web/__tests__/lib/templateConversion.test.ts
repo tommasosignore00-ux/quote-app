@@ -75,6 +75,41 @@ describe('quote template conversion', () => {
     expect(preview).toMatch(/Totale € 2\.061,40/);
   });
 
+  it('keeps the company phone on the letterhead without sending it to the AI', async () => {
+    createMock.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              html:
+                '<p>Tel. [DATO_TELEFONO_1]</p><p>{{clienteName}} {{clientePhone}}</p>' +
+                '<table><tbody>{{items}}</tbody></table>{{total}}',
+              clientData: ['[DATO_TELEFONO_2]'],
+            }),
+          },
+        },
+      ],
+    });
+    const first = await convertToTemplate({
+      source: {
+        kind: 'html',
+        content: '<p>Tel. 02 1234567</p><p>Cliente, tel. 02 7654321</p>',
+        images: [],
+      },
+    });
+    expect(first.template).toContain('<p>Tel. 02 1234567</p>');
+    expect(first.template).not.toContain('7654321');
+    expect(first.warnings.join(' ')).toContain('02 1234567');
+
+    // A correction round must not lose it either.
+    const second = await convertToTemplate({
+      previousTemplate: first.template,
+      instructions: 'titolo blu',
+    });
+    expect(second.template).toContain('<p>Tel. 02 1234567</p>');
+    expect(JSON.stringify(createMock.mock.calls)).not.toMatch(/1234567|7654321/);
+  });
+
   it('refuses formats it cannot read', async () => {
     await expect(
       readTemplateSource({ buffer: Buffer.from('x'), fileName: 'preventivo.odt' })

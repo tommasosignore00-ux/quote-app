@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { assertSafeArchive, hasExpectedSignature } from './archiveSafety';
 import WordExtractor from 'word-extractor';
 import { openai } from './openaiServer';
-import { redactPersonalData } from './templateRedaction';
+import { maskPersonalData, restorePersonalData } from './templateRedaction';
 import {
   generateQuoteHTML,
   sanitizeTemplateMarkup,
@@ -300,8 +300,9 @@ function topValues(values: string[], limit: number): string[] {
 /** Looks an id up by comparison: the id comes from the uploaded file. */
 function relationTarget(rels: string, id: string): string | undefined {
   for (const [tag] of rels.matchAll(/<Relationship\b[^>]*>/g)) {
-    if (tag.match(/\bId="([^"]+)"/)?.[1] === id)
-      {return tag.match(/\bTarget="([^"]+)"/)?.[1];}
+    if (tag.match(/\bId="([^"]+)"/)?.[1] === id) {
+      return tag.match(/\bTarget="([^"]+)"/)?.[1];
+    }
   }
   return undefined;
 }
@@ -379,8 +380,9 @@ export async function readTemplateSource(params: {
   const name = params.fileName.toLowerCase();
 
   if (name.endsWith('.docx')) {
-    if (!hasExpectedSignature(params.buffer, 'docx'))
-      {throw new Error('Il file non è un documento Word valido');}
+    if (!hasExpectedSignature(params.buffer, 'docx')) {
+      throw new Error('Il file non è un documento Word valido');
+    }
     await assertSafeArchive(params.buffer);
     const { value } = await mammoth.convertToHtml({ buffer: params.buffer });
     const extras = await readDocxExtras(params.buffer).catch(() => null);
@@ -496,7 +498,9 @@ Regole:
   Se una colonna non corrisponde a nessun campo lascia la cella vuota. Non lasciare nessuna riga dell'esempio.
   Esempio: la riga <tr><td>A12</td><td>Tubo rame</td><td>m</td><td>10</td><td>€ 5,00</td><td>10%</td><td>€ 45,00</td></tr> diventa
   <tbody>{{#items}}<tr><td>{{item.code}}</td><td>{{item.description}}</td><td>{{item.unit}}</td><td>{{item.quantity}}</td><td>{{item.price}}</td><td>{{item.discount}}</td><td>{{item.total}}</td></tr>{{/items}}</tbody>
-- "[DATO RIMOSSO]" è un dato personale tolto prima di mandarti il documento: dove era un dato del cliente usa il segnaposto corrispondente; altrove elimina la scritta e la sua etichetta.
+- Le scritte come [DATO_TELEFONO_1], [DATO_EMAIL_2], [DATO_PIVA_3], [DATO_CF_4] o [DATO_IBAN_5] coprono un dato vero, per riservatezza:
+  se è un dato DELL'AZIENDA lascia la scritta identica al suo posto, con la sua etichetta (es. "Tel. [DATO_TELEFONO_1]"), l'app rimetterà il valore;
+  se è un dato DEL CLIENTE sostituiscila con il segnaposto corrispondente (es. {{clientePhone}}) ed elencala in "clientData".
 - Gli importi del documento originale non devono comparire da nessuna parte.
 - Colonne o righe interne all'azienda (ricarico, margine, costo o prezzo d'acquisto) vanno tolte del tutto:
   intestazione e celle, così le colonne restano allineate.
@@ -505,7 +509,7 @@ Regole:
   Un commento con "Colori usati nel documento" e "Caratteri" indica colori e font da usare.
 - Metti {{acceptanceLink}} nella zona della firma/accettazione (o in fondo se non c'è): lì il cliente troverà il
   pulsante per accettare online. Lascia comunque lo spazio per timbro e firma se l'originale lo prevede.
-Rispondi solo con JSON: {"html": "...", "notes": "<1-2 frasi in italiano su cosa hai riconosciuto o cosa non era chiaro>", "sourceClientName": "<nome del cliente letto nel documento, o null>"}`;
+Rispondi solo con JSON: {"html": "...", "notes": "<1-2 frasi in italiano su cosa hai riconosciuto o cosa non era chiaro>", "sourceClientName": "<nome del cliente letto nel documento, o null>", "clientData": ["<scritte [DATO_...] che sono dati del cliente>"]}`;
 
 // A quote is a white sheet: without this, browsers and mail apps in dark mode paint
 // the background black while the template's text stays dark.
@@ -539,22 +543,24 @@ export async function convertToTemplate(params: {
   const previous = params.previousTemplate
     ? tokenizeImages(params.previousTemplate)
     : null;
+  const masked = maskPersonalData(
+    previous ? compactSourceForModel(previous.html) : params.source?.content || '',
+    params.keepValues
+  );
   if (previous) {
     userContent.push({
       type: 'text',
       text:
         'Questo è il template già convertito. Applica SOLO la correzione richiesta, lasciando invariato il resto ' +
         `e rispettando sempre le regole.\n\nCorrezione richiesta: ${params.instructions || '(nessuna)'}\n\nTEMPLATE:\n` +
-        asDocument(
-          redactPersonalData(compactSourceForModel(previous.html), params.keepValues)
-        ),
+        asDocument(masked.text),
     });
   } else if (params.source) {
     userContent.push({
       type: 'text',
       text:
         `Documento originale (${params.source.kind.toUpperCase()}):\n` +
-        asDocument(redactPersonalData(params.source.content, params.keepValues)) +
+        asDocument(masked.text) +
         (params.instructions
           ? `\n\nIndicazioni dell'utente: ${params.instructions}`
           : ''),
@@ -565,7 +571,12 @@ export async function convertToTemplate(params: {
 
   // Now and then the model loops (e.g. repeating CSS) until the token limit: the limit
   // is kept low enough to stop that fast, and one retry usually gets a clean answer.
-  let parsed: { html?: string; notes?: string; sourceClientName?: string | null } = {};
+  let parsed: {
+    html?: string;
+    notes?: string;
+    sourceClientName?: string | null;
+    clientData?: unknown;
+  } = {};
   let lastProblem = '';
   const startedAt = Date.now();
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -635,7 +646,12 @@ export async function convertToTemplate(params: {
   }
   if (lastProblem) throw new Error('La conversione non è riuscita: riprova.');
 
-  let template = String(parsed.html || '');
+  const contacts = restorePersonalData(
+    String(parsed.html || ''),
+    masked.values,
+    Array.isArray(parsed.clientData) ? parsed.clientData.map(String) : []
+  );
+  let template = contacts.html;
   const images = previous?.images || params.source?.images || [];
   images.forEach((dataUrl, index) => {
     template = template.split(IMAGE_TOKEN(index)).join(dataUrl);
@@ -660,6 +676,11 @@ export async function convertToTemplate(params: {
   const warnings: string[] = [];
   template = normalizePlaceholders(template, warnings);
   template = dropUnsupportedConditions(template, warnings);
+  if (params.source && contacts.restored.length) {
+    warnings.push(
+      `Questi dati restano scritti su ogni preventivo: ${contacts.restored.join(', ')}. Controlla che siano i tuoi e non del cliente.`
+    );
+  }
   if (params.source) {
     const leftovers = leftoverAmounts(params.source.content, template);
     if (leftovers.length) {
