@@ -186,7 +186,10 @@ export default function ProfilePage() {
         })
         .eq('id', user.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Profile not saved:', error.message);
+        throw new Error('Profilo non salvato. Riprova tra qualche minuto.');
+      }
 
       setProfile((current) => ({
         ...current,
